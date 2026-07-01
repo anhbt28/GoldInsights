@@ -691,10 +691,10 @@
         }
 
         // Cập nhật giờ hệ thống hiển thị
-        function updateClock() {
-            const now = new Date();
-            const timeString = now.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) + ' - ' + now.toLocaleDateString('vi-VN');
-            document.getElementById('current-time').textContent = `Cập nhật: ${timeString}`;
+        function updateClock(date = new Date(), isCache = false) {
+            const timeString = date.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) + ' - ' + date.toLocaleDateString('vi-VN');
+            const prefix = isCache ? 'Cập nhật (Cache)' : 'Cập nhật';
+            document.getElementById('current-time').textContent = `${prefix}: ${timeString}`;
         }
 
 
@@ -1563,6 +1563,7 @@
             generateDynamicReport();
             
             const cacheTime = new Date(cache.timestamp);
+            updateClock(cacheTime, true); // Đặt giờ header theo mốc thời gian lưu trong Cache
             document.getElementById('table-update-time').textContent = `Cập nhật (Cache): ${cacheTime.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}`;
             
             filterAndRenderNews();
@@ -1572,8 +1573,6 @@
         async function refreshData(isForced = false) {
             const refreshIcon = document.getElementById('refresh-icon');
             refreshIcon.classList.add('fa-spin');
-            
-            updateClock();
             
             // Thử đọc cache từ localStorage (Bỏ qua nếu người dùng bấm nút Cập nhật bắt buộc)
             if (!isForced) {
@@ -1599,6 +1598,9 @@
             const currentUSD = await fetchExchangeRate();
             await fetchPrices(currentUSD);
             await fetchAndProcessNews();
+            
+            // Cập nhật giờ header theo mốc thời gian tải mới thực tế
+            updateClock(new Date(), false);
             
             // Lưu cache mới vào localStorage
             if (latestPricesData) {
