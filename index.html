@@ -1572,7 +1572,6 @@
         // Tải lại toàn bộ trang web (Có sử dụng cơ chế Caching 30 phút)
         async function refreshData(isForced = false) {
             const refreshIcon = document.getElementById('refresh-icon');
-            refreshIcon.classList.add('fa-spin');
             
             // Thử đọc cache từ localStorage (Bỏ qua nếu người dùng bấm nút Cập nhật bắt buộc)
             if (!isForced) {
@@ -1583,9 +1582,6 @@
                         const ageMs = Date.now() - cache.timestamp;
                         if (ageMs < 30 * 60 * 1000) { // 30 phút
                             loadFromCacheAndRender(cache);
-                            setTimeout(() => {
-                                refreshIcon.classList.remove('fa-spin');
-                            }, 800);
                             return;
                         }
                     } catch (e) {
@@ -1593,6 +1589,9 @@
                     }
                 }
             }
+            
+            // Chỉ chạy hiệu ứng quay khi thực sự tải dữ liệu mới từ API
+            if (refreshIcon) refreshIcon.classList.add('fa-spin');
             
             // Nếu không có cache hoặc cache quá hạn 30 phút, gọi API tải mới
             const currentUSD = await fetchExchangeRate();
@@ -1625,9 +1624,11 @@
                 }
             }
             
-            setTimeout(() => {
-                refreshIcon.classList.remove('fa-spin');
-            }, 800);
+            if (refreshIcon) {
+                setTimeout(() => {
+                    refreshIcon.classList.remove('fa-spin');
+                }, 800);
+            }
         }
 
         // Dòng tin mẫu dự phòng
@@ -1674,6 +1675,12 @@
             renderTradingViewChart();
             renderTradingViewTA();
             refreshData();
+
+            // Chạy kiểm tra cache tự động mỗi 60 giây ở chế độ chạy ngầm (silent)
+            // Nếu cache còn hạn, hàm sẽ thoát ngay lập tức mà không gọi API hay làm nhấp nháy UI
+            setInterval(() => {
+                refreshData(false);
+            }, 60000);
         });
     </script>
 </body>
