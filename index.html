@@ -635,13 +635,19 @@
 
     <!-- Scripts Logic ứng dụng -->
     <script>
-        // Hệ thống cấu hình API và Feeds
-        const PRICES_API = 'https://www.vang.today/api/prices';
-        const EXCHANGE_API = 'https://open.er-api.com/v6/latest/USD';
-        const VNEXPRESS_FEED = 'https://api.rss2json.com/v1/api.json?rss_url=https%3A%2F%2Fvnexpress.net%2Frss%2Fkinh-doanh.rss';
-        const CNBC_FEED = 'https://api.rss2json.com/v1/api.json?rss_url=https%3A%2F%2Fsearch.cnbc.com%2Frs%2Fsearch%2Fcombinedcms%2Fview.xml%3FpartnerId%3Dwrss01%26id%3D15839069';
+        // Tự động kiểm tra môi trường chạy (Local hay Deploy trên Vercel)
+        const isLocal = window.location.hostname === 'localhost' || 
+                        window.location.hostname === '127.0.0.1' || 
+                        window.location.protocol === 'file:';
+
+        // Hệ thống cấu hình API và Feeds (Sử dụng API gốc khi chạy Local và Proxy Vercel khi Deploy sản phẩm)
+        const PRICES_API = isLocal ? 'https://www.vang.today/api/prices' : '/api/prices';
+        const EXCHANGE_API = isLocal ? 'https://open.er-api.com/v6/latest/USD' : '/api/exchange';
+        const VNEXPRESS_FEED = isLocal ? 'https://api.rss2json.com/v1/api.json?rss_url=https%3A%2F%2Fvnexpress.net%2Frss%2Fkinh-doanh.rss' : '/api/news-vn';
+        const CNBC_FEED = isLocal ? 'https://api.rss2json.com/v1/api.json?rss_url=https%3A%2F%2Fsearch.cnbc.com%2Frs%2Fsearch%2Fcombinedcms%2Fview.xml%3FpartnerId%3Dwrss01%26id%3D15839069' : '/api/news-intl';
         
         let allNews = [];
+        let latestPricesData = null; // Biến lưu đệm giá đầy đủ cho Caching
         let activeNewsFilter = 'all';
         let refreshTimer = null;
         let usdRate = 26466; // Fallback Vietinbank rate
@@ -954,6 +960,7 @@
                 const res = await fetch(PRICES_API);
                 const data = await res.json();
                 if (data && data.success && data.prices) {
+                    latestPricesData = data.prices; // Lưu dữ liệu giá đầy đủ để cache
                     if (data.prices.XAUUSD) {
                         currentGoldWorldPrice = data.prices.XAUUSD.buy;
                         currentGoldChangePercent = data.prices.XAUUSD.change_buy ? (data.prices.XAUUSD.change_buy / (currentGoldWorldPrice - data.prices.XAUUSD.change_buy) * 100) : -0.75;
@@ -1022,6 +1029,11 @@
             const tableBody = document.getElementById('gold-price-table-body');
             tableBody.innerHTML = '';
             
+            if (!prices) {
+                tableBody.innerHTML = '<tr><td class="py-2.5 text-slate-500 text-center" colspan="4">Không có dữ liệu bảng giá hoặc lỗi kết nối.</td></tr>';
+                return;
+            }
+            
             const targetBrands = [
                 { key: 'SJL1L10', name: 'Vàng miếng SJC 9999 (1L - 10L)' },
                 { key: 'SJ9999', name: 'Vàng nhẫn SJC trơn 99.99' },
@@ -1084,6 +1096,11 @@
         function updateTicker(prices) {
             const container = document.getElementById('live-ticker-container');
             container.innerHTML = '';
+            
+            if (!prices) {
+                container.innerHTML = '<span class="mx-6 text-slate-500 font-medium">Đang nạp dữ liệu giá trực tuyến...</span>';
+                return;
+            }
             
             const tickerItems = [];
             
@@ -1529,7 +1546,39 @@
             return date.toLocaleDateString('vi-VN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
         }
 
-        // Tải lại toàn bộ trang web
+        // Hàm khôi phục dữ liệu từ cache và cập nhật giao diện
+        function loadFromCacheAndRender(cache) {
+            usdRate = cache.usdRate;
+            currentGoldWorldPrice = cache.currentGoldWorldPrice;
+            currentGoldChangePercent = cache.currentGoldChangePercent;
+            currentSJCSellPrice = cache.currentSJCSellPrice;
+            currentSJCBuyPrice = cache.currentSJCBuyPrice;
+            currentSilverWorldPrice = cache.currentSilverWorldPrice;
+            currentSilverChangePercent = cache.currentSilverChangePercent;
+            goldHistoryData = cache.goldHistoryData;
+            silverHistoryData = cache.silverHistoryData;
+            latestPricesData = cache.prices;
+            
+            // Khôi phục danh sách tin tức và chuyển đổi định dạng ngày tháng
+            allNews = cache.news.map(item => ({
+                ...item,
+                pubDate: new Date(item.pubDate)
+            }));
+            
+            // Cập nhật giao diện
+            document.getElementById('exchange-rate-usd').innerHTML = `${Math.round(usdRate).toLocaleString('vi-VN')} <span class="text-xs text-slate-400 font-normal">VND</span>`;
+            updateMetricsCards(usdRate);
+            updateGoldPriceTable(latestPricesData);
+            updateTicker(latestPricesData);
+            generateDynamicReport();
+            
+            const cacheTime = new Date(cache.timestamp);
+            document.getElementById('table-update-time').textContent = `Cập nhật (Cache): ${cacheTime.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}`;
+            
+            filterAndRenderNews();
+        }
+
+        // Tải lại toàn bộ trang web (Có sử dụng cơ chế Caching 30 phút)
         async function refreshData() {
             const refreshIcon = document.getElementById('refresh-icon');
             refreshIcon.classList.add('fa-spin');
@@ -1537,9 +1586,51 @@
             resetTimerProgress();
             updateClock();
             
+            // Thử đọc cache từ localStorage
+            const cacheStr = localStorage.getItem('gold_insights_data_cache');
+            if (cacheStr) {
+                try {
+                    const cache = JSON.parse(cacheStr);
+                    const ageMs = Date.now() - cache.timestamp;
+                    if (ageMs < 30 * 60 * 1000) { // 30 phút
+                        loadFromCacheAndRender(cache);
+                        setTimeout(() => {
+                            refreshIcon.classList.remove('fa-spin');
+                        }, 800);
+                        return;
+                    }
+                } catch (e) {
+                    console.warn("Lỗi đọc cache, tiến hành tải mới dữ liệu từ API:", e);
+                }
+            }
+            
+            // Nếu không có cache hoặc cache quá hạn 30 phút, gọi API tải mới
             const currentUSD = await fetchExchangeRate();
             await fetchPrices(currentUSD);
             await fetchAndProcessNews();
+            
+            // Lưu cache mới vào localStorage
+            if (latestPricesData) {
+                try {
+                    const cacheData = {
+                        timestamp: Date.now(),
+                        usdRate: usdRate,
+                        prices: latestPricesData,
+                        goldHistoryData: goldHistoryData,
+                        silverHistoryData: silverHistoryData,
+                        news: allNews,
+                        currentGoldWorldPrice: currentGoldWorldPrice,
+                        currentGoldChangePercent: currentGoldChangePercent,
+                        currentSJCSellPrice: currentSJCSellPrice,
+                        currentSJCBuyPrice: currentSJCBuyPrice,
+                        currentSilverWorldPrice: currentSilverWorldPrice,
+                        currentSilverChangePercent: currentSilverChangePercent
+                    };
+                    localStorage.setItem('gold_insights_data_cache', JSON.stringify(cacheData));
+                } catch (e) {
+                    console.error("Lỗi khi ghi dữ liệu cache vào localStorage:", e);
+                }
+            }
             
             setTimeout(() => {
                 refreshIcon.classList.remove('fa-spin');
