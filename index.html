@@ -171,17 +171,13 @@
             </div>
 
             <div class="text-xs text-gray-400 flex items-center gap-3">
-                <button onclick="refreshData()" class="px-2.5 py-1.5 bg-dark-border hover:bg-dark-hover border border-slate-700 text-gray-300 hover:text-white rounded-md transition flex items-center gap-1.5 font-semibold shadow-sm">
+                <button onclick="refreshData(true)" class="px-2.5 py-1.5 bg-dark-border hover:bg-dark-hover border border-slate-700 text-gray-300 hover:text-white rounded-md transition flex items-center gap-1.5 font-semibold shadow-sm">
                     <i class="fa-solid fa-arrows-rotate" id="refresh-icon"></i> Cập nhật
                 </button>
                 <div class="hidden sm:flex items-center gap-1.5 text-slate-400">
                     <i class="fa-regular fa-clock"></i> <span id="current-time">Đang nạp...</span>
                 </div>
             </div>
-        </div>
-        <!-- Progress bar đếm ngược cập nhật -->
-        <div class="absolute bottom-0 left-0 right-0 h-[2px] bg-dark-border">
-            <div class="timer-bar timer-active" id="timer-progress"></div>
         </div>
     </nav>
 
@@ -701,13 +697,7 @@
             document.getElementById('current-time').textContent = `Cập nhật: ${timeString}`;
         }
 
-        // Reset thanh đếm ngược tự động cập nhật
-        function resetTimerProgress() {
-            const progress = document.getElementById('timer-progress');
-            progress.classList.remove('timer-active');
-            void progress.offsetWidth; 
-            progress.classList.add('timer-active');
-        }
+
 
         // Widget Biểu đồ TradingView Động
         function renderTradingViewChart() {
@@ -1579,28 +1569,29 @@
         }
 
         // Tải lại toàn bộ trang web (Có sử dụng cơ chế Caching 30 phút)
-        async function refreshData() {
+        async function refreshData(isForced = false) {
             const refreshIcon = document.getElementById('refresh-icon');
             refreshIcon.classList.add('fa-spin');
             
-            resetTimerProgress();
             updateClock();
             
-            // Thử đọc cache từ localStorage
-            const cacheStr = localStorage.getItem('gold_insights_data_cache');
-            if (cacheStr) {
-                try {
-                    const cache = JSON.parse(cacheStr);
-                    const ageMs = Date.now() - cache.timestamp;
-                    if (ageMs < 30 * 60 * 1000) { // 30 phút
-                        loadFromCacheAndRender(cache);
-                        setTimeout(() => {
-                            refreshIcon.classList.remove('fa-spin');
-                        }, 800);
-                        return;
+            // Thử đọc cache từ localStorage (Bỏ qua nếu người dùng bấm nút Cập nhật bắt buộc)
+            if (!isForced) {
+                const cacheStr = localStorage.getItem('gold_insights_data_cache');
+                if (cacheStr) {
+                    try {
+                        const cache = JSON.parse(cacheStr);
+                        const ageMs = Date.now() - cache.timestamp;
+                        if (ageMs < 30 * 60 * 1000) { // 30 phút
+                            loadFromCacheAndRender(cache);
+                            setTimeout(() => {
+                                refreshIcon.classList.remove('fa-spin');
+                            }, 800);
+                            return;
+                        }
+                    } catch (e) {
+                        console.warn("Lỗi đọc cache, tiến hành tải mới dữ liệu từ API:", e);
                     }
-                } catch (e) {
-                    console.warn("Lỗi đọc cache, tiến hành tải mới dữ liệu từ API:", e);
                 }
             }
             
@@ -1681,11 +1672,6 @@
             renderTradingViewChart();
             renderTradingViewTA();
             refreshData();
-            
-            // Đặt lịch auto-refresh 60 giây
-            refreshTimer = setInterval(() => {
-                refreshData();
-            }, 60000);
         });
     </script>
 </body>
