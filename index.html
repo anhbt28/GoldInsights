@@ -1,0 +1,1209 @@
+<!DOCTYPE html>
+<html lang="vi" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GoldInsights - Cổng Thông Tin & Phân Tích Giá Vàng Toàn Diện</title>
+    
+    <!-- Google Fonts: Inter cho UI, Merriweather cho bài viết -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Merriweather:wght@300;400;700&display=swap" rel="stylesheet">
+    
+    <!-- FontAwesome cho Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        serif: ['Merriweather', 'serif'],
+                    },
+                    colors: {
+                        gold: {
+                            300: '#FDE047',
+                            400: '#FACC15',
+                            500: '#EAB308',
+                            600: '#CA8A04',
+                        },
+                        dark: {
+                            bg: '#090D16',
+                            card: '#111827',
+                            border: '#1F2937',
+                            hover: '#374151'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background-color: #090D16;
+            color: #F3F4F6;
+        }
+        
+        /* Hiệu ứng thanh cuộn */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #111827; 
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #374151; 
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #4B5563; 
+        }
+
+        /* Ticker Animation */
+        @keyframes ticker {
+            0% { transform: translateX(0%); }
+            100% { transform: translateX(-50%); }
+        }
+        .ticker-wrap {
+            overflow: hidden;
+            width: 100%;
+        }
+        .ticker-content {
+            display: inline-block;
+            white-space: nowrap;
+            animation: ticker 35s linear infinite;
+        }
+        .ticker-content:hover {
+            animation-play-state: paused;
+        }
+
+        /* Kính mờ (Glassmorphism) */
+        .glass-panel {
+            background: rgba(17, 24, 39, 0.7);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(31, 41, 55, 0.8);
+        }
+
+        .pulse-dot {
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(234, 179, 8, 0.7); }
+            70% { box-shadow: 0 0 0 6px rgba(234, 179, 8, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(234, 179, 8, 0); }
+        }
+
+        /* Countdown animation */
+        @keyframes shrink {
+            from { width: 100%; }
+            to { width: 0%; }
+        }
+        .timer-bar {
+            height: 2px;
+            background: linear-gradient(to right, #CA8A04, #FDE047);
+            width: 100%;
+        }
+        .timer-active {
+            animation: shrink 60s linear infinite;
+        }
+        
+        .tab-active {
+            color: #EAB308;
+            border-bottom: 2px solid #EAB308;
+        }
+    </style>
+</head>
+<body class="antialiased">
+
+    <!-- Ticker Bar (Dữ liệu chạy động) -->
+    <div class="bg-dark-card border-b border-dark-border h-10 flex items-center overflow-hidden text-sm relative z-50">
+        <div class="absolute left-0 bg-dark-card z-10 px-4 h-full flex items-center border-r border-dark-border font-semibold text-gold-500 shadow-md">
+            <i class="fa-solid fa-bolt mr-2 pulse-dot rounded-full bg-gold-500 text-dark-bg p-1 text-[10px]"></i> BẢNG GIÁ LIVE
+        </div>
+        <div class="ticker-wrap w-full pl-36">
+            <div class="ticker-content text-gray-300 text-xs flex items-center" id="live-ticker-container">
+                <!-- Ticker items sẽ được điền động bằng JS, nhân đôi để chạy vô tận -->
+                <span class="mx-4">Đang tải dữ liệu thị trường live...</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Navigation -->
+    <nav class="glass-panel sticky top-0 z-40 px-4 py-3 sm:px-6 lg:px-8 shadow-lg">
+        <div class="container mx-auto flex justify-between items-center">
+            <div class="flex items-center gap-3">
+                <i class="fa-solid fa-coins text-3xl text-gold-500 drop-shadow-[0_2px_10px_rgba(234,179,8,0.3)]"></i>
+                <div>
+                    <h1 class="text-xl font-bold tracking-tight text-white leading-tight flex items-center gap-1">
+                        Gold<span class="text-gold-500">Insights</span>
+                        <span class="text-[9px] bg-gold-500/20 text-gold-400 font-bold px-1.5 py-0.5 rounded border border-gold-500/30 ml-1">DYNAMIC v2.0</span>
+                    </h1>
+                    <p class="text-[10px] text-gray-400 uppercase tracking-widest font-semibold">Cơ sở dữ liệu thị trường Vàng</p>
+                </div>
+            </div>
+            
+            <div class="hidden md:flex space-x-6 text-sm font-medium">
+                <a href="#overview-section" class="text-gold-500 hover:text-white transition">Tổng quan</a>
+                <a href="#analysis-section" class="text-gray-300 hover:text-white transition">Phân tích chuyên sâu</a>
+                <a href="#news-section" class="text-gray-300 hover:text-white transition">Tin tức</a>
+                <a href="#macro-section" class="text-gray-300 hover:text-white transition">Vĩ mô & Sự kiện</a>
+            </div>
+
+            <div class="text-xs text-gray-400 flex items-center gap-3">
+                <button onclick="refreshData()" class="px-2.5 py-1.5 bg-dark-border hover:bg-dark-hover border border-gray-700 text-gray-300 hover:text-white rounded-md transition flex items-center gap-1.5 font-medium shadow-sm">
+                    <i class="fa-solid fa-arrows-rotate" id="refresh-icon"></i> Cập nhật ngay
+                </button>
+                <div class="hidden sm:flex items-center gap-1.5">
+                    <i class="fa-regular fa-clock"></i> <span id="current-time">Đang cập nhật...</span>
+                </div>
+            </div>
+        </div>
+        <!-- Progress bar chạy 60s để đếm ngược cập nhật -->
+        <div class="absolute bottom-0 left-0 right-0 h-[2px] bg-dark-border">
+            <div class="timer-bar timer-active" id="timer-progress"></div>
+        </div>
+    </nav>
+
+    <main class="container mx-auto px-4 sm:px-6 lg:px-8 py-8" id="overview-section">
+        
+        <!-- Dashboard Header / Métrics Row -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+            <!-- XAU/USD Card -->
+            <div class="glass-panel rounded-xl p-5 border-l-4 border-l-gold-500 flex flex-col justify-between shadow-md relative overflow-hidden group">
+                <div class="absolute -right-6 -bottom-6 text-gold-500/5 text-7xl group-hover:scale-110 transition duration-300 pointer-events-none">
+                    <i class="fa-solid fa-globe"></i>
+                </div>
+                <div class="flex justify-between items-start">
+                    <div>
+                        <p class="text-xs text-gray-400 font-semibold uppercase tracking-wider">Vàng Thế Giới (XAU/USD)</p>
+                        <h2 class="text-2xl sm:text-3xl font-bold text-white mt-1.5" id="price-xauusd">---.-- <span class="text-sm text-gray-400 font-normal">USD/oz</span></h2>
+                    </div>
+                    <div id="change-xauusd">
+                        <span class="text-gray-500 text-xs">--</span>
+                    </div>
+                </div>
+                <div class="mt-4 pt-3 border-t border-dark-border flex justify-between items-center text-xs text-gray-400">
+                    <span id="price-xauusd-converted">Quy đổi: --.-- Tr/lượng</span>
+                    <span class="text-[10px] text-gray-500 font-medium">Bản đồ Spot</span>
+                </div>
+            </div>
+
+            <!-- SJC Card -->
+            <div class="glass-panel rounded-xl p-5 border-l-4 border-l-blue-500 flex flex-col justify-between shadow-md relative overflow-hidden group">
+                <div class="absolute -right-6 -bottom-6 text-blue-500/5 text-7xl group-hover:scale-110 transition duration-300 pointer-events-none">
+                    <i class="fa-solid fa-store"></i>
+                </div>
+                <div class="flex justify-between items-start">
+                    <div>
+                        <p class="text-xs text-gray-400 font-semibold uppercase tracking-wider">Vàng SJC Trong Nước</p>
+                        <h2 class="text-2xl sm:text-3xl font-bold text-white mt-1.5" id="price-sjc-sell">---.-- <span class="text-sm text-gray-400 font-normal">Tr/lượng</span></h2>
+                    </div>
+                    <div id="change-sjc">
+                        <span class="text-gray-500 text-xs">--</span>
+                    </div>
+                </div>
+                <div class="mt-4 pt-3 border-t border-dark-border flex justify-between text-xs text-gray-400">
+                    <span id="price-sjc-buy">Mua: --.-- Tr</span>
+                    <span id="price-sjc-sell-short">Bán: --.-- Tr</span>
+                </div>
+            </div>
+
+            <!-- Market Gap / Chênh lệch Card -->
+            <div class="glass-panel rounded-xl p-5 border-l-4 border-l-purple-500 flex flex-col justify-between shadow-md relative overflow-hidden group">
+                <div class="absolute -right-6 -bottom-6 text-purple-500/5 text-7xl group-hover:scale-110 transition duration-300 pointer-events-none">
+                    <i class="fa-solid fa-scale-unbalanced"></i>
+                </div>
+                <div class="flex justify-between items-start">
+                    <div>
+                        <p class="text-xs text-gray-400 font-semibold uppercase tracking-wider">Chênh lệch Trong/Thế Giới</p>
+                        <h2 class="text-2xl sm:text-3xl font-bold text-white mt-1.5" id="price-gap">--.-- <span class="text-sm text-gray-400 font-normal">Tr/lượng</span></h2>
+                    </div>
+                    <div id="gap-status-badge" class="bg-purple-500/10 text-purple-400 px-2 py-0.5 rounded text-[10px] font-bold uppercase">
+                        Đang tính...
+                    </div>
+                </div>
+                <div class="mt-4 pt-3 border-t border-dark-border text-xs text-gray-400 flex items-center justify-between">
+                    <span id="gap-comment">Khoảng cách giá bán trong nước & quy đổi</span>
+                    <i class="fa-solid fa-circle-info text-gray-500 hover:text-gray-300 cursor-pointer" title="Công thức: SJC Bán - (XAUUSD * 1.20565 * Tỷ giá USD/VND)"></i>
+                </div>
+            </div>
+
+            <!-- USD/VND Rate Card -->
+            <div class="glass-panel rounded-xl p-5 border-l-4 border-l-green-500 flex flex-col justify-between shadow-md relative overflow-hidden group">
+                <div class="absolute -right-6 -bottom-6 text-green-500/5 text-7xl group-hover:scale-110 transition duration-300 pointer-events-none">
+                    <i class="fa-solid fa-money-bill-wave"></i>
+                </div>
+                <div class="flex justify-between items-start">
+                    <div>
+                        <p class="text-xs text-gray-400 font-semibold uppercase tracking-wider">Tỷ giá USD/VND</p>
+                        <h2 class="text-2xl sm:text-3xl font-bold text-white mt-1.5" id="exchange-rate-usd">---,- <span class="text-sm text-gray-400 font-normal">VND</span></h2>
+                    </div>
+                    <div class="bg-green-500/10 text-green-500 px-2 py-0.5 rounded text-[10px] font-bold uppercase">
+                        Liên ngân hàng
+                    </div>
+                </div>
+                <div class="mt-4 pt-3 border-t border-dark-border text-xs text-gray-400 flex items-center justify-between">
+                    <span id="exchange-rate-desc">Tỷ giá tham chiếu toàn cầu</span>
+                    <a href="https://www.exchangerate-api.com" target="_blank" rel="noopener" class="text-[9px] text-gray-500 hover:underline">Source link</a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Biểu đồ & Chỉ báo Phân Tích Kỹ Thuật (TradingView) -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
+            <!-- Live Chart (2/3 width) -->
+            <div class="lg:col-span-2 glass-panel rounded-xl p-5 shadow-md flex flex-col">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="font-bold text-base flex items-center gap-2">
+                        <i class="fa-solid fa-chart-line text-gold-500"></i> Biểu đồ Vàng Thế giới XAU/USD (Thời gian thực)
+                    </h3>
+                    <span class="text-[10px] bg-dark-border border border-gray-700 text-gray-400 px-2 py-0.5 rounded font-medium">TradingView Live</span>
+                </div>
+                <!-- TradingView Advanced Chart Widget -->
+                <div class="relative h-[480px] w-full rounded-lg overflow-hidden border border-dark-border">
+                    <div class="tradingview-widget-container h-full">
+                        <div class="tradingview-widget-container__widget h-full"></div>
+                        <script type="text/javascript" src="https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js" async>
+                        {
+                          "width": "100%",
+                          "height": "100%",
+                          "symbol": "OANDA:XAUUSD",
+                          "interval": "D",
+                          "timezone": "Asia/Ho_Chi_Minh",
+                          "theme": "dark",
+                          "style": "1",
+                          "locale": "vi",
+                          "enable_publishing": false,
+                          "allow_symbol_change": true,
+                          "calendar": false,
+                          "support_host": "https://www.tradingview.com"
+                        }
+                        </script>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Technical Analysis Summary (1/3 width) -->
+            <div class="glass-panel rounded-xl p-5 shadow-md flex flex-col justify-between">
+                <div>
+                    <div class="flex justify-between items-center mb-4 border-b border-dark-border pb-2">
+                        <h3 class="font-bold text-base flex items-center gap-2">
+                            <i class="fa-solid fa-gauge-high text-gold-500"></i> Đồng Hồ Đo Chỉ Báo Kỹ Thuật
+                        </h3>
+                        <span class="text-[10px] text-gray-400">Khung 1 Ngày</span>
+                    </div>
+                    <!-- TradingView Technical Analysis Widget -->
+                    <div class="relative h-[340px] w-full">
+                        <div class="tradingview-widget-container h-full">
+                            <div class="tradingview-widget-container__widget h-full"></div>
+                            <script type="text/javascript" src="https://s3.tradingview.com/external-embedding/embed-widget-technical-analysis.js" async>
+                            {
+                              "interval": "1D",
+                              "width": "100%",
+                              "isTransparent": true,
+                              "height": "100%",
+                              "symbol": "OANDA:XAUUSD",
+                              "showIntervalTabs": true,
+                              "displayMode": "single",
+                              "locale": "vi",
+                              "colorTheme": "dark"
+                            }
+                            </script>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="mt-4 p-3 bg-dark-bg/60 rounded-lg border border-dark-border text-xs text-gray-400">
+                    <p class="font-semibold text-white mb-1.5 flex items-center gap-1">
+                        <i class="fa-solid fa-lightbulb text-gold-500"></i> Tóm tắt gợi ý chỉ báo:
+                    </p>
+                    <ul class="space-y-1 text-[11px] list-disc list-inside">
+                        <li><strong>Đồng hồ đo:</strong> Tự động tổng hợp 20+ chỉ báo (MA, RSI, MACD...).</li>
+                        <li><strong>Đường Trung Bình (MAs):</strong> Hỗ trợ xác định xu hướng chính.</li>
+                        <li><strong>Bộ Dao Động (Oscillators):</strong> Hỗ trợ tìm vùng quá mua/quá bán.</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            
+            <!-- Cột trái: Tin tức & Đánh giá (Chiếm 2/3) -->
+            <div class="lg:col-span-2 space-y-8">
+                
+                <!-- Bảng Phân Tích Chuyên Sâu -->
+                <section id="analysis-section">
+                    <div class="flex items-center justify-between mb-4 border-b border-dark-border pb-2">
+                        <h2 class="text-xl font-bold text-white"><i class="fa-solid fa-microscope text-gold-500 mr-2"></i>Góc Phân Tích & Xu Hướng Tỷ Giá</h2>
+                        <span class="text-xs bg-red-500/20 text-red-400 px-2.5 py-1 rounded border border-red-500/30 font-semibold" id="analysis-date">Tháng 6/2026</span>
+                    </div>
+ 
+                    <div class="bg-gradient-to-br from-dark-card to-gray-900 border border-dark-border rounded-xl p-6 shadow-lg relative overflow-hidden">
+                        <!-- Background glow effect -->
+                        <div class="absolute -top-24 -right-24 w-48 h-48 bg-gold-500 rounded-full mix-blend-multiply filter blur-3xl opacity-[0.03]"></div>
+                        
+                        <h3 class="text-lg font-serif font-bold text-white mb-3 leading-snug">
+                            Giải mã đà biến động của Vàng: Lạm phát Mỹ kéo dài và Lợi suất trái phiếu
+                        </h3>
+                        <p class="text-gray-300 text-sm mb-4 leading-relaxed font-serif">
+                            Mặc dù tình hình địa chính trị thế giới phức tạp đang làm tăng vai trò tài sản an toàn của vàng, sức mạnh của đồng USD (DXY) duy trì quanh mốc cao đang kìm hãm đà tăng bứt phá của kim loại quý. 
+                        </p>
+                        
+                        <div class="space-y-4">
+                            <div class="flex gap-4">
+                                <div class="shrink-0 w-10 h-10 rounded-full bg-blue-500/10 border border-blue-500/20 flex items-center justify-center text-blue-400 shadow-sm">
+                                    <i class="fa-solid fa-building-columns"></i>
+                                </div>
+                                <div>
+                                    <h4 class="text-white font-semibold text-sm mb-1">Chính sách lãi suất Fed & Lợi suất Kho bạc</h4>
+                                    <p class="text-gray-400 text-xs sm:text-sm leading-relaxed">
+                                        Chỉ số giá tiêu dùng PCE và CPI của Mỹ gần đây cho thấy áp lực lạm phát vẫn dai dẳng. Lợi suất trái phiếu chính phủ Mỹ kỳ hạn 10 năm neo ở mức cao tiếp tục tạo sức ép đáng kể lên vàng - vốn là tài sản không mang lại lợi suất định kỳ.
+                                    </p>
+                                </div>
+                            </div>
+                            
+                            <div class="flex gap-4">
+                                <div class="shrink-0 w-10 h-10 rounded-full bg-green-500/10 border border-green-500/20 flex items-center justify-center text-green-400 shadow-sm">
+                                    <i class="fa-solid fa-comments-dollar"></i>
+                                </div>
+                                <div>
+                                    <h4 class="text-white font-semibold text-sm mb-1">Nhận định Xu hướng Tỷ giá USD/VND</h4>
+                                    <p class="text-gray-400 text-xs sm:text-sm leading-relaxed" id="exchange-trend-comment">
+                                        Tỷ giá USD/VND tiếp tục chịu áp lực do chênh lệch lãi suất và chỉ số DXY tăng cao trên thị trường quốc tế. Tỷ giá nội địa tăng cao giữ vai trò như lớp "đệm" hỗ trợ khiến giá vàng miếng SJC và vàng nhẫn trong nước giữ mức giá cao, nới rộng khoảng cách chênh lệch so với giá vàng thế giới quy đổi.
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mt-6 pt-4 border-t border-dark-border flex items-center justify-between">
+                            <div class="flex items-center gap-3">
+                                <img src="https://ui-avatars.com/api/?name=GI&background=CA8A04&color=fff" class="w-8 h-8 rounded-full border border-dark-border" alt="Author">
+                                <div class="text-[11px]">
+                                    <p class="text-white font-medium">Nhóm Phân Tích GoldInsights</p>
+                                    <p class="text-gray-500">Tổng hợp từ Kitco, Bloomberg, VnEconomy</p>
+                                </div>
+                            </div>
+                            <span class="px-3 py-1 bg-dark-bg rounded-full text-[10px] text-gold-400 font-semibold border border-gold-500/20 uppercase">Nhận định vĩ mô</span>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Dòng chảy Tin tức (Live Feed) -->
+                <section id="news-section">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4 border-b border-dark-border pb-2 mt-8">
+                        <div class="flex items-center gap-2">
+                            <h2 class="text-xl font-bold text-white"><i class="fa-regular fa-newspaper text-gold-500 mr-2"></i>Dòng Chảy Tin Tức Live</h2>
+                            <span class="w-2 h-2 rounded-full bg-green-500 animate-pulse mt-0.5" title="Đang trực tiếp"></span>
+                        </div>
+                        
+                        <div class="flex items-center gap-2">
+                            <span class="text-[10px] text-gray-500 font-semibold">Tự động dịch sang Tiếng Việt</span>
+                        </div>
+                    </div>
+
+                    <!-- Search & Filters -->
+                    <div class="bg-dark-card border border-dark-border rounded-xl p-4 mb-4 flex flex-col md:flex-row gap-3">
+                        <div class="relative w-full md:w-64">
+                            <input type="text" id="news-search" oninput="filterAndRenderNews()" placeholder="Tìm kiếm tin tức..." class="w-full bg-dark-bg border border-gray-700 rounded-lg px-3.5 py-1.5 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-gold-500 transition">
+                            <i class="fa-solid fa-magnifying-glass absolute right-3 top-2.5 text-gray-500 text-xs"></i>
+                        </div>
+                        
+                        <div class="flex flex-wrap gap-1.5 text-[11px]" id="news-filter-buttons">
+                            <button onclick="changeNewsFilter('all')" id="filter-btn-all" class="px-3 py-1.5 rounded-lg border border-gold-500 bg-gold-500/10 text-gold-400 font-semibold transition">Tất cả</button>
+                            <button onclick="changeNewsFilter('positive')" id="filter-btn-positive" class="px-3 py-1.5 rounded-lg border border-gray-700 hover:border-gray-500 text-gray-400 hover:text-white font-medium transition">Tích cực</button>
+                            <button onclick="changeNewsFilter('negative')" id="filter-btn-negative" class="px-3 py-1.5 rounded-lg border border-gray-700 hover:border-gray-500 text-gray-400 hover:text-white font-medium transition">Tiêu cực</button>
+                            <button onclick="changeNewsFilter('neutral')" id="filter-btn-neutral" class="px-3 py-1.5 rounded-lg border border-gray-700 hover:border-gray-500 text-gray-400 hover:text-white font-medium transition">Trung lập</button>
+                            <button onclick="changeNewsFilter('vn')" id="filter-btn-vn" class="px-3 py-1.5 rounded-lg border border-gray-700 hover:border-gray-500 text-gray-400 hover:text-white font-medium transition">Tin trong nước</button>
+                            <button onclick="changeNewsFilter('intl')" id="filter-btn-intl" class="px-3 py-1.5 rounded-lg border border-gray-700 hover:border-gray-500 text-gray-400 hover:text-white font-medium transition">Tin quốc tế</button>
+                        </div>
+                    </div>
+
+                    <div class="space-y-4 min-h-[200px]" id="news-container">
+                        <!-- Tin tức sẽ được render bằng JS -->
+                        <div class="flex flex-col items-center justify-center py-12 text-gray-500">
+                            <i class="fa-solid fa-spinner fa-spin text-3xl text-gold-500 mb-3"></i>
+                            <p class="text-xs">Đang tải và dịch tin tức thị trường mới nhất...</p>
+                        </div>
+                    </div>
+                </section>
+
+            </div>
+            
+            <!-- Cột phải: Bảng giá vàng chi tiết & Macro (Chiếm 1/3) -->
+            <div class="lg:col-span-1 space-y-6">
+
+                <!-- Bảng Giá Vàng Động Chi Tiết -->
+                <div class="glass-panel rounded-xl p-5 border-t-4 border-gold-500 shadow-md">
+                    <h3 class="text-sm font-bold text-white mb-4 uppercase tracking-wider flex items-center justify-between">
+                        <span><i class="fa-solid fa-list-check text-gold-500 mr-2"></i> Bảng giá chi tiết các thương hiệu</span>
+                        <span class="text-[9px] font-normal text-gray-400 normal-case" id="table-update-time">Cập nhật: --:--</span>
+                    </h3>
+                    
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-xs border-collapse">
+                            <thead>
+                                <tr class="text-gray-500 border-b border-dark-border font-semibold uppercase text-[9px] tracking-wider">
+                                    <th class="pb-2">Thương hiệu</th>
+                                    <th class="pb-2 text-right">Mua vào</th>
+                                    <th class="pb-2 text-right">Bán ra</th>
+                                    <th class="pb-2 text-right hidden sm:table-cell">Biến động</th>
+                                </tr>
+                            </thead>
+                            <tbody id="gold-price-table-body" class="divide-y divide-dark-border text-gray-200">
+                                <tr>
+                                    <td class="py-2.5 font-medium text-gray-400" colspan="4">Đang đồng bộ dữ liệu API...</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Lịch Sự Kiện Kinh Tế -->
+                <div class="glass-panel rounded-xl p-5 border-t-4 border-blue-500 shadow-md" id="macro-section">
+                    <h3 class="text-sm font-bold text-white mb-4 uppercase tracking-wider"><i class="fa-regular fa-calendar-check text-blue-500 mr-2"></i> Lịch Sự Kiện Kinh Tế Quan Trọng</h3>
+                    
+                    <div class="space-y-4">
+                        <!-- Sự kiện 1 -->
+                        <div class="flex gap-3 relative">
+                            <div class="flex flex-col items-center">
+                                <div class="w-8 h-8 rounded-full bg-blue-500/10 text-blue-400 flex items-center justify-center font-bold text-[10px] border border-blue-500/20 shadow-sm shrink-0">Hôm nay</div>
+                                <div class="w-px h-full bg-dark-border mt-1"></div>
+                            </div>
+                            <div class="pb-3 w-full">
+                                <div class="flex justify-between items-start">
+                                    <h4 class="text-xs font-bold text-white">Chỉ số PCE cốt lõi (Mỹ)</h4>
+                                    <span class="text-[8px] bg-red-500/20 text-red-400 px-1.5 rounded border border-red-500/30 font-bold uppercase">Rất cao</span>
+                                </div>
+                                <p class="text-[11px] text-gray-400 mt-1 leading-relaxed">Thước đo lạm phát ưa thích của Fed. Dự báo: 4.1%</p>
+                            </div>
+                        </div>
+
+                        <!-- Sự kiện 2 -->
+                        <div class="flex gap-3 relative">
+                            <div class="flex flex-col items-center">
+                                <div class="w-8 h-8 rounded-full bg-gray-800 text-gray-400 flex items-center justify-center font-bold text-[10px] border border-gray-700 shrink-0">28/07</div>
+                                <div class="w-px h-full bg-dark-border mt-1"></div>
+                            </div>
+                            <div class="pb-3 w-full">
+                                <div class="flex justify-between items-start">
+                                    <h4 class="text-xs font-bold text-white">Quyết định lãi suất FOMC (Fed)</h4>
+                                    <span class="text-[8px] bg-gold-500/20 text-gold-400 px-1.5 rounded border border-gold-500/30 font-bold uppercase">Lãi suất</span>
+                                </div>
+                                <p class="text-[11px] text-gray-400 mt-1 leading-relaxed">Theo dõi bài phát biểu của Chủ tịch Powell để nắm xu hướng lãi suất nửa cuối năm.</p>
+                            </div>
+                        </div>
+
+                        <!-- Sự kiện 3 -->
+                        <div class="flex gap-3 relative">
+                            <div class="flex flex-col items-center">
+                                <div class="w-8 h-8 rounded-full bg-gray-800 text-gray-400 flex items-center justify-center font-bold text-[10px] border border-gray-700 shrink-0">15/09</div>
+                            </div>
+                            <div class="pb-1 w-full">
+                                <div class="flex justify-between items-start">
+                                    <h4 class="text-xs font-bold text-white">Họp FOMC & Công bộ Dot Plot</h4>
+                                    <span class="text-[8px] bg-red-500/20 text-red-400 px-1.5 rounded border border-red-500/30 font-bold uppercase">Cực kỳ cao</span>
+                                </div>
+                                <p class="text-[11px] text-gray-400 mt-1 leading-relaxed">Bản cập nhật biểu đồ Dot Plot kinh tế ảnh hưởng trực tiếp đến kỳ hạn USD.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Widget Yếu Tố Tác Động -->
+                <div class="glass-panel rounded-xl p-5 shadow-md">
+                    <h3 class="text-sm font-bold text-white mb-4 uppercase tracking-wider flex items-center"><i class="fa-solid fa-scale-balanced text-gold-500 mr-2"></i> Yếu tố vĩ mô chi phối</h3>
+                    
+                    <div class="space-y-3">
+                        <div class="p-3 bg-dark-bg/60 rounded-lg border border-dark-border">
+                            <div class="flex justify-between items-center mb-1">
+                                <span class="text-xs font-bold text-gray-200">Lợi suất & Lãi suất Fed</span>
+                                <span class="text-[9px] font-bold text-red-500 bg-red-500/10 px-2 py-0.5 rounded uppercase">Tác động GIẢM</span>
+                            </div>
+                            <p class="text-[11px] text-gray-400 leading-relaxed">Lãi suất ở vùng cao hạn chế dòng tiền chảy vào vàng, tăng chi phí cơ hội nắm giữ.</p>
+                        </div>
+                        
+                        <div class="p-3 bg-dark-bg/60 rounded-lg border border-dark-border">
+                            <div class="flex justify-between items-center mb-1">
+                                <span class="text-xs font-bold text-gray-200">Sức mạnh đồng USD (DXY)</span>
+                                <span class="text-[9px] font-bold text-red-500 bg-red-500/10 px-2 py-0.5 rounded uppercase">Tác động GIẢM</span>
+                            </div>
+                            <p class="text-[11px] text-gray-400 leading-relaxed">Đồng bạc xanh neo cao khiến vàng trở nên đắt đỏ hơn với các nhà đầu tư nước ngoài.</p>
+                        </div>
+
+                        <div class="p-3 bg-dark-bg/60 rounded-lg border border-dark-border">
+                            <div class="flex justify-between items-center mb-1">
+                                <span class="text-xs font-bold text-gray-200">Căng thẳng Địa chính trị</span>
+                                <span class="text-[9px] font-bold text-green-500 bg-green-500/10 px-2 py-0.5 rounded uppercase">Hỗ trợ TĂNG</span>
+                            </div>
+                            <p class="text-[11px] text-gray-400 leading-relaxed">Yếu tố duy trì lực đỡ tâm lý giúp ngăn đà giảm sâu dưới các mốc kỹ thuật quan trọng.</p>
+                        </div>
+
+                        <div class="p-3 bg-dark-bg/60 rounded-lg border border-dark-border">
+                            <div class="flex justify-between items-center mb-1">
+                                <span class="text-xs font-bold text-gray-200">Nhu cầu mua vàng nội địa</span>
+                                <span class="text-[9px] font-bold text-blue-400 bg-blue-500/10 px-2 py-0.5 rounded uppercase">Bất đối xứng</span>
+                            </div>
+                            <p class="text-[11px] text-gray-400 leading-relaxed">Lực mua lớn trong nước giữ chênh lệch giá bán SJC và thế giới ở biên độ cao.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Widget Dự Báo Chuyên Gia -->
+                <div class="glass-panel rounded-xl p-5 border-t-4 border-gold-500 shadow-md">
+                    <h3 class="text-sm font-bold text-white mb-4 uppercase tracking-wider"><i class="fa-solid fa-binoculars text-gray-400 mr-2"></i> Tầm nhìn dài hạn</h3>
+                    
+                    <div class="relative pl-4 border-l border-gray-700 space-y-6">
+                        <!-- Event 1 -->
+                        <div class="relative">
+                            <div class="absolute -left-6 top-1 w-4 h-4 rounded-full bg-dark-card border-2 border-gold-500"></div>
+                            <h4 class="text-xs font-bold text-white">Bank of America (BofA)</h4>
+                            <p class="text-xl font-black text-gold-500 my-1">6,000 <span class="text-xs font-normal text-gray-400 font-sans">USD/oz</span></p>
+                            <p class="text-[11px] text-gray-400 italic">"Mục tiêu dài hạn của vàng vẫn khả quan do nợ công toàn cầu cao và xu hướng phi đô la hóa."</p>
+                        </div>
+                        
+                        <!-- Event 2 -->
+                        <div class="relative">
+                            <div class="absolute -left-6 top-1 w-4 h-4 rounded-full bg-dark-card border-2 border-blue-500"></div>
+                            <h4 class="text-xs font-bold text-white">Standard Chartered</h4>
+                            <p class="text-xl font-black text-white my-1">5,100 <span class="text-xs font-normal text-gray-400 font-sans">USD/oz</span></p>
+                            <p class="text-[11px] text-gray-400 leading-relaxed">Dự kiến đạt mức này vào năm 2027 do các ngân hàng trung ương tiếp tục gom vàng tích trữ.</p>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </main>
+
+    <footer class="bg-dark-card border-t border-dark-border py-8 mt-12 text-xs">
+        <div class="container mx-auto px-4 text-center">
+            <h2 class="text-xl font-bold text-white mb-2">Gold<span class="text-gold-500">Insights</span></h2>
+            <p class="text-gray-400 mb-4">Hệ thống tổng hợp, dịch tin tức tự động và cập nhật giá vàng trực tuyến.</p>
+            <p class="text-[10px] text-gray-500 max-w-2xl mx-auto leading-relaxed">
+                Khuyến cáo: Các thông tin trên trang được cập nhật tự động từ các nguồn báo chí (VnExpress, CNBC) và các API tài chính. Bản phân tích và các chỉ báo chỉ mang tính chất tham khảo, không cấu thành lời khuyên đầu tư tài chính. Việc giao dịch vàng luôn tiềm ẩn rủi ro thị trường.
+            </p>
+            <div class="mt-4 flex justify-center gap-6 text-gray-400 text-sm">
+                <a href="#" class="hover:text-gold-500 transition"><i class="fa-brands fa-facebook"></i></a>
+                <a href="#" class="hover:text-gold-500 transition"><i class="fa-brands fa-twitter"></i></a>
+                <a href="#" class="hover:text-gold-500 transition"><i class="fa-brands fa-telegram"></i></a>
+            </div>
+            <p class="mt-6 text-[9px] text-gray-600">© 2026 GoldInsights. Thiết kế phục vụ báo cáo phân tích giá vàng động.</p>
+        </div>
+    </footer>
+
+    <!-- Scripts Logic ứng dụng -->
+    <script>
+        // Cấu hình hằng số và biến toàn cục
+        const PRICES_API = 'https://www.vang.today/api/prices';
+        const EXCHANGE_API = 'https://open.er-api.com/v6/latest/USD';
+        const VNEXPRESS_FEED = 'https://api.rss2json.com/v1/api.json?rss_url=https%3A%2F%2Fvnexpress.net%2Frss%2Fkinh-doanh.rss';
+        const CNBC_FEED = 'https://api.rss2json.com/v1/api.json?rss_url=https%3A%2F%2Fsearch.cnbc.com%2Frs%2Fsearch%2Fcombinedcms%2Fview.xml%3FpartnerId%3Dwrss01%26id%3D15839069';
+        
+        let allNews = [];
+        let activeNewsFilter = 'all';
+        let refreshTimer = null;
+        let usdRate = 26200; // Giá trị dự phòng (fallback)
+        
+        // Cache dịch để tránh dịch lại
+        const translationCache = {};
+
+        // Helper để định dạng số tiền VND
+        function formatVND(value) {
+            return (value / 1000000).toFixed(2);
+        }
+
+        // Helper dịch thuật sử dụng Google Translate client endpoint
+        async function translateText(text) {
+            if (!text) return "";
+            const cleanText = text.trim();
+            if (translationCache[cleanText]) return translationCache[cleanText];
+            
+            try {
+                const res = await fetch(`https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=vi&dt=t&q=${encodeURIComponent(cleanText)}`);
+                const data = await res.json();
+                const translated = data[0].map(item => item[0]).join('');
+                translationCache[cleanText] = translated;
+                return translated;
+            } catch (e) {
+                console.error("Lỗi dịch thuật:", e);
+                return text; // Fallback trả về nguyên bản tiếng Anh
+            }
+        }
+
+        // Cập nhật giờ hệ thống hiển thị trên nav
+        function updateClock() {
+            const now = new Date();
+            const timeString = now.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) + ' - ' + now.toLocaleDateString('vi-VN');
+            document.getElementById('current-time').textContent = `Cập nhật lúc: ${timeString}`;
+        }
+
+        // Reset thanh đếm ngược 60 giây cập nhật tự động
+        function resetTimerProgress() {
+            const progress = document.getElementById('timer-progress');
+            progress.classList.remove('timer-active');
+            void progress.offsetWidth; // Trigger reflow để restart animation
+            progress.classList.add('timer-active');
+        }
+
+        // Gọi API lấy tỷ giá USD/VND
+        async function fetchExchangeRate() {
+            try {
+                const res = await fetch(EXCHANGE_API);
+                const data = await res.json();
+                if (data && data.rates && data.rates.VND) {
+                    usdRate = data.rates.VND;
+                    document.getElementById('exchange-rate-usd').innerHTML = `${Math.round(usdRate).toLocaleString('vi-VN')} <span class="text-sm text-gray-400 font-normal">VND</span>`;
+                    return usdRate;
+                }
+            } catch (e) {
+                console.error("Không thể lấy tỷ giá USD/VND từ API:", e);
+            }
+            // Fallback hiển thị giá trị mặc định
+            document.getElementById('exchange-rate-usd').innerHTML = `${usdRate.toLocaleString('vi-VN')} <span class="text-sm text-gray-400 font-normal">VND</span>`;
+            return usdRate;
+        }
+
+        // Gọi API lấy giá vàng
+        async function fetchPrices(usdRateValue) {
+            try {
+                const res = await fetch(PRICES_API);
+                const data = await res.json();
+                if (data && data.success && data.prices) {
+                    updateGoldCardsAndTable(data.prices, usdRateValue);
+                    updateTicker(data.prices);
+                    
+                    const now = new Date();
+                    document.getElementById('table-update-time').textContent = `Cập nhật: ${now.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}`;
+                }
+            } catch (e) {
+                console.error("Không thể lấy giá vàng từ API:", e);
+                // Hiển thị thông báo lỗi
+                document.getElementById('gold-price-table-body').innerHTML = `
+                    <tr>
+                        <td class="py-2.5 text-red-400" colspan="4">Không thể kết nối với API giá vàng. Vui lòng thử lại.</td>
+                    </tr>
+                `;
+            }
+        }
+
+        // Cập nhật các thẻ thông số chính và bảng so sánh thương hiệu
+        function updateGoldCardsAndTable(prices, rateUSD) {
+            // 1. Thẻ Vàng thế giới
+            const xau = prices.XAUUSD;
+            if (xau) {
+                document.getElementById('price-xauusd').innerHTML = `${xau.buy.toLocaleString('en-US', {minimumFractionDigits: 1})} <span class="text-xs sm:text-sm text-gray-400 font-normal">USD/oz</span>`;
+                
+                // Quy đổi sang triệu VND/lượng
+                // Công thức: USD/oz * 1.20565 (oz sang lượng) * tỷ giá USD/VND
+                const convertedPrice = xau.buy * 1.20565 * rateUSD;
+                document.getElementById('price-xauusd-converted').textContent = `Quy đổi: ${formatVND(convertedPrice)} Tr/lượng`;
+                
+                // Thay đổi phần trăm
+                document.getElementById('change-xauusd').innerHTML = formatChangeBadge(xau.buy, xau.change_buy, 'USD');
+            }
+
+            // 2. Thẻ Vàng SJC
+            const sjc = prices.SJL1L10; // SJC 9999 1L-10L
+            if (sjc) {
+                const sjcSellTr = formatVND(sjc.sell);
+                const sjcBuyTr = formatVND(sjc.buy);
+                
+                document.getElementById('price-sjc-sell').innerHTML = `${sjcSellTr} <span class="text-xs sm:text-sm text-gray-400 font-normal">Tr/lượng</span>`;
+                document.getElementById('price-sjc-buy').textContent = `Mua: ${sjcBuyTr} Tr`;
+                document.getElementById('price-sjc-sell-short').textContent = `Bán: ${sjcSellTr} Tr`;
+                
+                // Thay đổi phần trăm SJC
+                document.getElementById('change-sjc').innerHTML = formatChangeBadge(sjc.sell, sjc.change_sell, 'VND');
+            }
+
+            // 3. Tính chênh lệch giá vàng
+            if (xau && sjc) {
+                const convertedPrice = xau.buy * 1.20565 * rateUSD;
+                const gap = sjc.sell - convertedPrice;
+                const gapMillion = (gap / 1000000).toFixed(2);
+                
+                document.getElementById('price-gap').innerHTML = `${gapMillion} <span class="text-xs sm:text-sm text-gray-400 font-normal">Tr/lượng</span>`;
+                
+                // Đánh giá khoảng cách chênh lệch
+                let badgeClass = '';
+                let badgeText = '';
+                let commentText = '';
+                
+                if (gapMillion > 15) {
+                    badgeClass = 'bg-red-500/20 text-red-400 border border-red-500/30';
+                    badgeText = 'Cực cao ⚠';
+                    commentText = 'Giá trong nước đắt hơn TG rất nhiều. Rủi ro mua đuổi lớn.';
+                } else if (gapMillion > 8) {
+                    badgeClass = 'bg-yellow-500/20 text-yellow-400 border border-gold-500/30';
+                    badgeText = 'Cao ⚠';
+                    commentText = 'Chênh lệch cao, nhà đầu tư nên thận trọng phân bổ vốn.';
+                } else if (gapMillion > 3) {
+                    badgeClass = 'bg-blue-500/20 text-blue-400 border border-blue-500/30';
+                    badgeText = 'Trung bình';
+                    commentText = 'Khoảng cách chênh lệch ở mức chấp nhận được.';
+                } else {
+                    badgeClass = 'bg-green-500/20 text-green-400 border border-green-500/30';
+                    badgeText = 'An toàn';
+                    commentText = 'Bám sát giá thế giới, cơ hội giao dịch tốt.';
+                }
+                
+                const badgeElement = document.getElementById('gap-status-badge');
+                badgeElement.className = `${badgeClass} px-2 py-0.5 rounded text-[10px] font-bold uppercase`;
+                badgeElement.textContent = badgeText;
+                
+                document.getElementById('gap-comment').textContent = commentText;
+            }
+
+            // 4. Cập nhật bảng so sánh chi tiết các thương hiệu
+            const tableBody = document.getElementById('gold-price-table-body');
+            tableBody.innerHTML = '';
+            
+            // Lọc ra các mã thương hiệu lớn trong nước để điền vào bảng
+            const targetBrands = [
+                { key: 'SJL1L10', name: 'SJC 9999 (1L - 10L)' },
+                { key: 'SJ9999', name: 'Vàng nhẫn SJC 99.99' },
+                { key: 'DOHNL', name: 'DOJI Hà Nội (Lẻ)' },
+                { key: 'DOHCML', name: 'DOJI HCM (Lẻ)' },
+                { key: 'DOJINHTV', name: 'Nhẫn DOJI H.T.V' },
+                { key: 'BTSJC', name: 'Bảo Tín Minh Châu SJC' },
+                { key: 'BT9999NTT', name: 'Bảo Tín Vàng Rồng Thăng Long' },
+                { key: 'PQHNVM', name: 'PNJ Vàng miếng SJC' },
+                { key: 'PQHN24NTT', name: 'Nhẫn trơn PNJ 24K' },
+                { key: 'VIETTINMSJC', name: 'VietinBank Gold SJC' }
+            ];
+
+            targetBrands.forEach(brand => {
+                const priceData = prices[brand.key];
+                if (priceData) {
+                    const buyStr = formatVND(priceData.buy) + ' Tr';
+                    const sellStr = priceData.sell > 0 ? formatVND(priceData.sell) + ' Tr' : 'N/A';
+                    
+                    // Tạo cột thay đổi
+                    let changeHtml = '--';
+                    if (priceData.change_sell !== undefined && priceData.change_sell !== 0) {
+                        const isUp = priceData.change_sell > 0;
+                        const color = isUp ? 'text-green-500' : 'text-red-500';
+                        const icon = isUp ? 'fa-arrow-up' : 'fa-arrow-down';
+                        const val = Math.abs(priceData.change_sell / 1000000).toFixed(2);
+                        changeHtml = `<span class="${color} flex items-center justify-end gap-1 font-medium"><i class="fa-solid ${icon}"></i> ${val} Tr</span>`;
+                    } else if (priceData.change_buy !== undefined && priceData.change_buy !== 0) {
+                        const isUp = priceData.change_buy > 0;
+                        const color = isUp ? 'text-green-500' : 'text-red-500';
+                        const icon = isUp ? 'fa-arrow-up' : 'fa-arrow-down';
+                        const val = Math.abs(priceData.change_buy / 1000000).toFixed(2);
+                        changeHtml = `<span class="${color} flex items-center justify-end gap-1 font-medium"><i class="fa-solid ${icon}"></i> ${val} Tr</span>`;
+                    } else {
+                        changeHtml = `<span class="text-gray-500 flex items-center justify-end gap-1"><i class="fa-solid fa-minus"></i> 0.00</span>`;
+                    }
+
+                    const row = `
+                        <tr class="hover:bg-dark-hover transition duration-150">
+                            <td class="py-2.5 font-medium text-gray-200">${brand.name}</td>
+                            <td class="py-2.5 text-right font-semibold text-white">${buyStr}</td>
+                            <td class="py-2.5 text-right font-semibold text-gold-400">${sellStr}</td>
+                            <td class="py-2.5 text-right hidden sm:table-cell">${changeHtml}</td>
+                        </tr>
+                    `;
+                    tableBody.insertAdjacentHTML('beforeend', row);
+                }
+            });
+        }
+
+        // Tạo chuỗi badge HTML hiển thị biến động giá vàng
+        function formatChangeBadge(current, change, currency = 'VND') {
+            if (!change || change === 0) {
+                return `<span class="text-gray-400 text-xs flex items-center gap-1"><i class="fa-solid fa-minus"></i> 0.00%</span>`;
+            }
+            const prev = current - change;
+            const pct = prev > 0 ? ((change / prev) * 100).toFixed(2) : 0;
+            const isPositive = change > 0;
+            const sign = isPositive ? '+' : '';
+            const colorClass = isPositive ? 'bg-green-500/10 text-green-500 border border-green-500/20' : 'bg-red-500/10 text-red-500 border border-red-500/20';
+            const icon = isPositive ? 'fa-arrow-up' : 'fa-arrow-down';
+            
+            let displayVal = '';
+            if (currency === 'VND') {
+                displayVal = Math.abs(change / 1000000).toFixed(2) + ' Tr';
+            } else {
+                displayVal = Math.abs(change).toFixed(1) + ' USD';
+            }
+
+            return `
+                <div class="${colorClass} px-2 py-0.5 rounded text-[11px] font-semibold flex items-center gap-1">
+                    <i class="fa-solid ${icon}"></i> ${sign}${displayVal} (${sign}${pct}%)
+                </div>
+            `;
+        }
+
+        // Cập nhật bảng Live Ticker ở đầu trang
+        function updateTicker(prices) {
+            const container = document.getElementById('live-ticker-container');
+            container.innerHTML = '';
+            
+            const tickerItems = [];
+            
+            // XAU/USD
+            if (prices.XAUUSD) {
+                const change = prices.XAUUSD.change_buy;
+                const sign = change > 0 ? '▲' : (change < 0 ? '▼' : '■');
+                const color = change > 0 ? 'text-green-500' : (change < 0 ? 'text-red-500' : 'text-gray-400');
+                tickerItems.push(`<span class="font-bold text-white">XAU/USD:</span> ${prices.XAUUSD.buy.toLocaleString()} USD <span class="${color} font-semibold">${sign} ${Math.abs(change).toFixed(1)}</span>`);
+            }
+            
+            // SJC 9999
+            if (prices.SJL1L10) {
+                const buy = formatVND(prices.SJL1L10.buy);
+                const sell = formatVND(prices.SJL1L10.sell);
+                const change = prices.SJL1L10.change_sell;
+                const sign = change > 0 ? '▲' : (change < 0 ? '▼' : '■');
+                const color = change > 0 ? 'text-green-500' : (change < 0 ? 'text-red-500' : 'text-gray-400');
+                tickerItems.push(`<span class="font-bold text-white">Vàng SJC:</span> Mua ${buy} - Bán ${sell} Tr <span class="${color} font-semibold">${sign}</span>`);
+            }
+
+            // DOJI HN
+            if (prices.DOHNL) {
+                tickerItems.push(`<span class="font-bold text-white">Doji HN:</span> Mua ${formatVND(prices.DOHNL.buy)} - Bán ${formatVND(prices.DOHNL.sell)} Tr`);
+            }
+
+            // Nhẫn SJC
+            if (prices.SJ9999) {
+                tickerItems.push(`<span class="font-bold text-white">Nhẫn SJC:</span> Mua ${formatVND(prices.SJ9999.buy)} - Bán ${formatVND(prices.SJ9999.sell)} Tr`);
+            }
+
+            // Tỷ giá USD/VND
+            tickerItems.push(`<span class="font-bold text-white">USD/VND:</span> ${Math.round(usdRate).toLocaleString()} VND`);
+            
+            // Tạo chuỗi hiển thị và nhân đôi để tạo hiệu ứng cuộn mượt mà không đứt đoạn
+            const tickerHtml = tickerItems.map(item => `<span class="mx-6 flex items-center gap-1.5">${item}</span>`).join(' <span class="text-gray-700">|</span> ');
+            container.innerHTML = tickerHtml + ' <span class="text-gray-700">|</span> ' + tickerHtml;
+        }
+
+        // Tải và xử lý tin tức từ VnExpress và CNBC
+        async function fetchAndProcessNews() {
+            const container = document.getElementById('news-container');
+            
+            try {
+                // Fetch đồng thời VnExpress và CNBC
+                const [vnRes, cnbcRes] = await Promise.allSettled([
+                    fetch(VNEXPRESS_FEED).then(r => r.json()),
+                    fetch(CNBC_FEED).then(r => r.json())
+                ]);
+                
+                let vnItems = [];
+                let intlItems = [];
+                
+                if (vnRes.status === 'fulfilled' && vnRes.value.status === 'ok') {
+                    vnItems = vnRes.value.items || [];
+                }
+                
+                if (cnbcRes.status === 'fulfilled' && cnbcRes.value.status === 'ok') {
+                    intlItems = cnbcRes.value.items || [];
+                }
+                
+                // 1. Phân tích tin VnExpress (Lọc tin tài chính, giá vàng, tỷ giá)
+                const vnKeywords = ['vàng', 'sjc', 'usd', 'tỷ giá', 'ngoại tệ', 'fed', 'lạm phát', 'cpi', 'lãi suất', 'kinh tế', 'doji'];
+                const filteredVnNews = vnItems.filter(item => {
+                    const titleLower = item.title.toLowerCase();
+                    const descLower = (item.description || "").toLowerCase();
+                    return vnKeywords.some(kw => titleLower.includes(kw) || descLower.includes(kw));
+                }).map(item => {
+                    // Xác định xu hướng tác động giả lập dựa trên tiêu đề tin
+                    let impact = 'neutral';
+                    const text = item.title.toLowerCase();
+                    if (text.includes('tăng') || text.includes('vượt đỉnh') || text.includes('đắt đỏ') || text.includes('lập kỷ lục')) {
+                        impact = 'positive';
+                    } else if (text.includes('giảm') || text.includes('tháo chạy') || text.includes('lao dốc') || text.includes('bốc hơi')) {
+                        impact = 'negative';
+                    }
+                    
+                    return {
+                        source: 'VnExpress',
+                        pubDate: new Date(item.pubDate.replace(/-/g, '/')),
+                        title: item.title,
+                        summary: item.description ? item.description.replace(/<[^>]*>/g, '') : '',
+                        link: item.link,
+                        impact: impact,
+                        tags: ['Trong nước', 'Kinh tế'],
+                        isTranslated: false
+                    };
+                });
+
+                // 2. Phân tích tin CNBC (Dịch sang Tiếng Việt và lọc các tin ảnh hưởng vàng)
+                const cnbcKeywords = ['gold', 'xau', 'fed', 'cpi', 'inflation', 'rate', 'dollar', 'dxy', 'pce', 'powell', 'yield', 'treasury', 'commodity'];
+                const filteredCnbc = intlItems.filter(item => {
+                    const titleLower = item.title.toLowerCase();
+                    const descLower = (item.description || "").toLowerCase();
+                    return cnbcKeywords.some(kw => titleLower.includes(kw) || descLower.includes(kw));
+                });
+
+                // Giới hạn dịch tối đa 4 tin tức quốc tế mới nhất để tránh spam API Google
+                const cnbcSubset = filteredCnbc.slice(0, 4);
+                
+                const processedCnbcNews = [];
+                for (const item of cnbcSubset) {
+                    // Dịch tiêu đề và tóm tắt
+                    const [translatedTitle, translatedSummary] = await Promise.all([
+                        translateText(item.title),
+                        translateText(item.description ? item.description.replace(/<[^>]*>/g, '') : '')
+                    ]);
+
+                    let impact = 'neutral';
+                    const text = item.title.toLowerCase();
+                    if (text.includes('rise') || text.includes('jump') || text.includes('higher') || text.includes('gain') || text.includes('surge')) {
+                        impact = 'positive';
+                    } else if (text.includes('fall') || text.includes('drop') || text.includes('lower') || text.includes('lose') || text.includes('slump')) {
+                        impact = 'negative';
+                    }
+
+                    processedCnbcNews.push({
+                        source: 'CNBC',
+                        pubDate: new Date(item.pubDate),
+                        title: translatedTitle,
+                        originalTitle: item.title,
+                        summary: translatedSummary,
+                        link: item.link,
+                        impact: impact,
+                        tags: ['Quốc tế', 'Dịch tự động'],
+                        isTranslated: true
+                    });
+                }
+
+                // 3. Trộn cả 2 nguồn, sắp xếp theo thời gian mới nhất
+                allNews = [...filteredVnNews, ...processedCnbcNews].sort((a, b) => b.pubDate - a.pubDate);
+                
+                // Nếu không có tin tức nào sau khi lọc, nạp tin mẫu để màn hình không trống
+                if (allNews.length === 0) {
+                    allNews = getFallbackNews();
+                }
+
+                filterAndRenderNews();
+                
+            } catch (e) {
+                console.error("Lỗi khi tải dòng tin tức:", e);
+                container.innerHTML = `
+                    <div class="flex flex-col items-center justify-center py-8 text-gray-500">
+                        <i class="fa-solid fa-triangle-exclamation text-2xl text-yellow-500 mb-2"></i>
+                        <p class="text-xs">Không thể kết nối với dịch vụ tin tức RSS. Vui lòng tải lại trang.</p>
+                    </div>
+                `;
+            }
+        }
+
+        // Bộ lọc tin tức nâng cao trên UI
+        function changeNewsFilter(filterType) {
+            activeNewsFilter = filterType;
+            
+            // Cập nhật trạng thái active của button
+            const buttons = document.querySelectorAll('#news-filter-buttons button');
+            buttons.forEach(btn => {
+                btn.className = "px-3 py-1.5 rounded-lg border border-gray-700 hover:border-gray-500 text-gray-400 hover:text-white font-medium transition";
+            });
+            
+            const activeBtn = document.getElementById(`filter-btn-${filterType}`);
+            if (activeBtn) {
+                activeBtn.className = "px-3 py-1.5 rounded-lg border border-gold-500 bg-gold-500/10 text-gold-400 font-semibold transition";
+            }
+            
+            filterAndRenderNews();
+        }
+
+        // Lọc tin và hiển thị danh sách lên giao diện
+        function filterAndRenderNews() {
+            const container = document.getElementById('news-container');
+            const searchKeyword = document.getElementById('news-search').value.toLowerCase().trim();
+            
+            let filtered = allNews;
+            
+            // Áp dụng bộ lọc tabs
+            if (activeNewsFilter === 'positive') {
+                filtered = filtered.filter(news => news.impact === 'positive');
+            } else if (activeNewsFilter === 'negative') {
+                filtered = filtered.filter(news => news.impact === 'negative');
+            } else if (activeNewsFilter === 'neutral') {
+                filtered = filtered.filter(news => news.impact === 'neutral');
+            } else if (activeNewsFilter === 'vn') {
+                filtered = filtered.filter(news => news.source === 'VnExpress');
+            } else if (activeNewsFilter === 'intl') {
+                filtered = filtered.filter(news => news.source === 'CNBC');
+            }
+
+            // Áp dụng tìm kiếm
+            if (searchKeyword) {
+                filtered = filtered.filter(news => {
+                    const titleMatch = news.title.toLowerCase().includes(searchKeyword);
+                    const sumMatch = news.summary.toLowerCase().includes(searchKeyword);
+                    const tagMatch = news.tags.some(tag => tag.toLowerCase().includes(searchKeyword));
+                    const origMatch = news.originalTitle && news.originalTitle.toLowerCase().includes(searchKeyword);
+                    return titleMatch || sumMatch || tagMatch || origMatch;
+                });
+            }
+
+            // Render
+            container.innerHTML = '';
+            
+            if (filtered.length === 0) {
+                container.innerHTML = `
+                    <div class="flex flex-col items-center justify-center py-12 text-gray-500 border border-dashed border-dark-border rounded-xl">
+                        <i class="fa-solid fa-folder-open text-2xl mb-2"></i>
+                        <p class="text-xs">Không tìm thấy tin tức nào khớp với bộ lọc hiện tại.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            filtered.forEach(news => {
+                let impactIcon, impactColor, impactBg, impactText;
+                
+                if (news.impact === 'negative') {
+                    impactIcon = 'fa-arrow-trend-down';
+                    impactColor = 'text-red-500';
+                    impactBg = 'bg-red-500/10 border-red-500/20';
+                    impactText = 'Xu hướng Giảm';
+                } else if (news.impact === 'positive') {
+                    impactIcon = 'fa-arrow-trend-up';
+                    impactColor = 'text-green-500';
+                    impactBg = 'bg-green-500/10 border-green-500/20';
+                    impactText = 'Xu hướng Tăng';
+                } else {
+                    impactIcon = 'fa-minus';
+                    impactColor = 'text-gray-400';
+                    impactBg = 'bg-gray-700/30 border-gray-600/30';
+                    impactText = 'Trung lập';
+                }
+
+                // Định dạng thời gian
+                const timeStr = formatNewsDate(news.pubDate);
+                const tagsHtml = news.tags.map(tag => `<span class="px-2 py-0.5 text-[9px] uppercase font-semibold bg-dark-bg border border-dark-border rounded text-gray-400 tracking-wider">${tag}</span>`).join('');
+                
+                // Original Title Tooltip hoặc hiển thị nếu có
+                const originalTitleHtml = news.isTranslated ? 
+                    `<p class="text-[10px] text-gray-500 italic mt-0.5 mb-2 font-sans">Tiêu đề gốc: "${news.originalTitle}"</p>` : '';
+
+                const html = `
+                    <div class="glass-panel rounded-xl p-5 border border-dark-border hover:border-gray-700 transition duration-300 group cursor-pointer relative overflow-hidden shadow-sm">
+                        <!-- Cột chỉ thị màu tác động -->
+                        <div class="absolute left-0 top-0 bottom-0 w-1 ${news.impact === 'negative' ? 'bg-red-500' : (news.impact === 'positive' ? 'bg-green-500' : 'bg-gray-500')}"></div>
+                        
+                        <div class="pl-2">
+                            <div class="flex justify-between items-center mb-2.5">
+                                <div class="flex items-center gap-2 text-[11px] text-gray-400">
+                                    <i class="fa-regular fa-clock"></i> ${timeStr}
+                                    <span class="mx-1 text-gray-700">•</span>
+                                    <span class="font-bold uppercase tracking-wide ${news.source === 'CNBC' ? 'text-blue-400' : 'text-red-400'}">${news.source}</span>
+                                </div>
+                                <div class="${impactBg} ${impactColor} border px-2 py-0.5 rounded text-[9px] uppercase font-bold flex items-center gap-1.5">
+                                    <i class="fa-solid ${impactIcon}"></i> ${impactText}
+                                </div>
+                            </div>
+                            
+                            <h3 class="text-base font-bold text-white group-hover:text-gold-400 transition font-serif leading-snug">
+                                <a href="${news.link}" target="_blank" rel="noopener">${news.title}</a>
+                            </h3>
+                            ${originalTitleHtml}
+                            
+                            <p class="text-xs text-gray-400 mt-2 mb-3 leading-relaxed line-clamp-3 font-sans">
+                                ${news.summary}
+                            </p>
+                            
+                            <div class="flex items-center gap-2 mt-4 pt-3 border-t border-dark-bg">
+                                ${tagsHtml}
+                                <a href="${news.link}" target="_blank" rel="noopener" class="ml-auto text-[11px] text-gold-500 hover:text-gold-400 hover:underline flex items-center gap-1">Đọc bài gốc <i class="fa-solid fa-angle-right"></i></a>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                container.insertAdjacentHTML('beforeend', html);
+            });
+        }
+
+        // Định dạng ngày giờ hiển thị cho tin tức
+        function formatNewsDate(date) {
+            const now = new Date();
+            const diffMs = now - date;
+            const diffMins = Math.floor(diffMs / 60000);
+            
+            if (diffMins < 1) return "Vừa xong";
+            if (diffMins < 60) return `${diffMins} phút trước`;
+            
+            const diffHours = Math.floor(diffMins / 60);
+            if (diffHours < 24) return `${diffHours} giờ trước`;
+            
+            return date.toLocaleDateString('vi-VN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
+        }
+
+        // Hàm gọi chung để cập nhật toàn bộ hệ thống
+        async function refreshData() {
+            const refreshIcon = document.getElementById('refresh-icon');
+            refreshIcon.classList.add('fa-spin');
+            
+            // Tắt hiệu ứng chạy thanh 60s để nạp lại
+            resetTimerProgress();
+            
+            updateClock();
+            const currentUSD = await fetchExchangeRate();
+            await fetchPrices(currentUSD);
+            await fetchAndProcessNews();
+            
+            setTimeout(() => {
+                refreshIcon.classList.remove('fa-spin');
+            }, 800);
+        }
+
+        // Danh sách tin tức dự phòng trong trường hợp API gặp lỗi hoặc bị chặn CORS
+        function getFallbackNews() {
+            const date = new Date();
+            return [
+                {
+                    source: 'CNBC',
+                    pubDate: new Date(date.getTime() - 1000 * 60 * 30),
+                    title: "Giá vàng đi ngang khi nhà đầu tư chờ đợi kết quả lạm phát mới từ Mỹ",
+                    originalTitle: "Gold prices flat as investors wait for key U.S. inflation print",
+                    summary: "Giá vàng giao ngay giữ ổn định quanh mức 4.050 USD/ounce. Thị trường đang tập trung tối đa sự chú ý vào chỉ số chi tiêu tiêu dùng PCE cốt lõi sắp được Fed công bố vào tối thứ Sáu.",
+                    link: "https://www.cnbc.com/gold-prices-today",
+                    impact: 'neutral',
+                    tags: ['Quốc tế', 'Vĩ mô'],
+                    isTranslated: true
+                },
+                {
+                    source: 'VnExpress',
+                    pubDate: new Date(date.getTime() - 1000 * 60 * 120),
+                    title: "Tỷ giá USD tự do duy trì mức kỷ lục gần 26.300 VND/USD",
+                    summary: "Nhu cầu mua bán ngoại tệ trên thị trường tự do tăng mạnh đẩy giá bán USD tiếp tục neo vững trên mốc cao. Các ngân hàng thương mại cũng liên tục kịch trần biên độ tỷ giá tham chiếu.",
+                    link: "https://vnexpress.net/kinh-doanh",
+                    impact: 'positive',
+                    tags: ['Tỷ giá', 'Trong nước'],
+                    isTranslated: false
+                },
+                {
+                    source: 'CNBC',
+                    pubDate: new Date(date.getTime() - 1000 * 60 * 240),
+                    title: "Hội đồng Vàng thế giới báo cáo lực mua ròng kỷ lục từ các Ngân hàng Trung ương",
+                    originalTitle: "World Gold Council reports record net buying by Central Banks",
+                    summary: "Dữ liệu mới từ WGC cho thấy các Ngân hàng Trung ương đã mua thêm lượng vàng kỷ lục trong nửa đầu năm, đóng vai trò nền tảng vững chắc hỗ trợ cho xu hướng tăng giá vàng dài hạn.",
+                    link: "https://www.cnbc.com/gold-prices-today",
+                    impact: 'positive',
+                    tags: ['Quốc tế', 'Dữ liệu'],
+                    isTranslated: true
+                }
+            ];
+        }
+
+        // Khởi chạy khi tài liệu HTML sẵn sàng
+        document.addEventListener('DOMContentLoaded', () => {
+            refreshData();
+            
+            // Thiết lập vòng lặp cập nhật tự động sau mỗi 60 giây (60000ms)
+            refreshTimer = setInterval(() => {
+                refreshData();
+            }, 60000);
+        });
+    </script>
+</body>
+</html>
